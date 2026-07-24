@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sakon GreenCycle AI - Waste Journey & Circularity Tracker</title>
+  <link rel="stylesheet" href="styles.css">
+  <!-- Fonts -->
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans+Thai:wght@300;400;600;700&display=swap" rel="stylesheet">
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  
+  <!-- Leaflet.js ( Interactive Map ) -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+</head>
+<body>
+
+  <!-- Sidebar Nav -->
+  <aside class="sidebar">
+    <div class="brand">
+      <h2>SAKON GREEN AI</h2>
+      <p>GHG & Waste Circularity Dashboard</p>
+    </div>
+
+    <nav class="nav-menu">
+      <button class="nav-btn active" data-target="overview">
+        📊 ภาพรวมจังหวัด (Overview & Map)
+      </button>
+      <button class="nav-btn" data-target="circularity">
+        ♻️ Waste Journey & Circularity
+      </button>
+      <button class="nav-btn" data-target="carbon">
+        🏭 ปริมาณคาร์บอน (8 ภาคส่วน)
+      </button>
+      <button class="nav-btn" data-target="landfill">
+        🗑️ ขยะฝังกลบ (Landfill)
+      </button>
+      <button class="nav-btn" data-target="predictions">
+        🔮 AI พยากรณ์ (Predictions)
+      </button>
+      <button class="nav-btn" data-target="schedule">
+        🚛 ตารางเวลารถเก็บขยะเทศบาล
+      </button>
+    </nav>
+
+    <div class="footer-credit">
+      Sakon GreenCycle AI v3.0
+    </div>
+  </aside>
+
+  <!-- Main Content -->
+  <main class="main-content">
+
+    <!-- Top Bar Header -->
+    <header class="top-header">
+      <div class="header-title-group">
+        <h1 id="page-title">ภาพรวมการปล่อยก๊าซเรือนกระจก จังหวัดสกลนคร</h1>
+        <div class="status-badge">● DATA SYNCED: CIRCULARITY ENGINE ACTIVE</div>
+      </div>
+
+      <div class="district-select-container">
+        <label for="districtSelect">เลือกพื้นที่อำเภอ:</label>
+        <select id="districtSelect" class="district-dropdown">
+          <option value="ALL">-- ภาพรวมทั้งจังหวัด (18 อำเภอ) --</option>
+          <option value="เมืองสกลนคร">เมืองสกลนคร</option>
+          <option value="กุสุมาลย์">กุสุมาลย์</option>
+          <option value="พรรณานิคม">พรรณานิคม</option>
+          <option value="พังโคน">พังโคน</option>
+          <option value="วานรนิวาส">วานรนิวาส</option>
+          <option value="เต่างอย">เต่างอย</option>
+          <option value="เจริญศิลป์">เจริญศิลป์</option>
+          <option value="คำตากล้า">คำตากล้า</option>
+          <option value="นิคมน้ำอูน">นิคมน้ำอูน</option>
+          <option value="อากาศอำนวย">อากาศอำนวย</option>
+          <option value="บ้านม่วง">บ้านม่วง</option>
+          <option value="ค้อวัง">ค้อวัง</option>
+          <option value="ส่องดาว">ส่องดาว</option>
+          <option value="โพนนาแก้ว">โพนนาแก้ว</option>
+          <option value="วาริชภูมิ">วาริชภูมิ</option>
+          <option value="โคกศรีสุพรรณ">โคกศรีสุพรรณ</option>
+          <option value="สว่างแดนดิน">สว่างแดนดิน</option>
+          <option value="ภูพาน">ภูพาน</option>
+        </select>
+      </div>
+    </header>
+
+    <!-- Global Top KPI Grid -->
+    <div class="kpi-grid">
+      <div class="kpi-card">
+        <h3>การปล่อย GHG รวมปีล่าสุด</h3>
+        <div class="value" id="kpi-total-ghg">514,945.90 <span class="unit">tCO2e</span></div>
+        <div class="trend positive" id="kpi-sub-total">จากข้อมูลจริง 18 อำเภอ</div>
+      </div>
+      <div class="kpi-card">
+        <h3>สัดส่วน Scope 1 (Direct GHG)</h3>
+        <div class="value" id="kpi-scope1-pct">92.88 <span class="unit">%</span></div>
+        <div class="trend neutral" id="kpi-scope1-val">478,285.04 tCO2e</div>
+      </div>
+      <div class="kpi-card">
+        <h3>ภาคส่วนที่ปล่อยสูงสุด (Top Sector)</h3>
+        <div class="value" id="kpi-top-sector" style="font-size: 1.4rem;">การปลูกข้าว</div>
+        <div class="trend negative" id="kpi-top-sector-val">264,548.38 tCO2e (51.37%)</div>
+      </div>
+    </div>
+
+    <!-- ================= PAGE 1: OVERVIEW & MAP ================= -->
+    <section id="overview" class="page-content active">
+      <div class="map-dashboard-grid">
+        <div class="map-card">
+          <div class="chart-header-custom">
+            <div>
+              <h3>🗺️ แผนที่สถิติขยะฝังกลบและการปล่อย GHG รายอำเภอ</h3>
+              <p class="sub-title">คลิกหมุดอำเภอเพื่อดูรายละเอียดและอัปเดตข้อมูลอัตโนมัติ</p>
+            </div>
+            <div class="map-legend-inline">
+              <span class="dot-red">🔴 สูงกว่าเฉลี่ย</span>
+              <span class="dot-yellow">🟡 ปานกลาง</span>
+              <span class="dot-blue">🔵 ต่ำกว่าเฉลี่ย</span>
+            </div>
+          </div>
+          <div id="districtMap" style="height: 350px; border-radius: 12px; z-index: 1;"></div>
+        </div>
+
+        <div class="chart-container">
+          <div class="chart-header-custom">
+            <div>
+              <h3 id="overviewChartTitle">แนวโน้มการปล่อยก๊าซเรือนกระจกย้อนหลัง (2562 - 2564)</h3>
+              <p class="sub-title">เปรียบเทียบการเปลี่ยนแปลงตามฐานข้อมูลคาร์บอน</p>
+            </div>
+            <span class="stat-highlight">ย้อนหลัง 3 ปี</span>
+          </div>
+          <div class="chart-body">
+            <canvas id="overviewChart"></canvas>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= PAGE 2: WASTE JOURNEY & CIRCULARITY TRACKER (NEW FEATURE) ================= -->
+    <section id="circularity" class="page-content">
+      
+      <!-- Circularity Score Header & Gauge -->
+      <div class="circularity-banner glass-card">
+        <div class="banner-info">
+          <div class="title-with-badge">
+            <h2 id="circDistrictTitle">🔄 Waste Journey & Circularity Tracker (ภาพรวมทั้งจังหวัด)</h2>
+            <span class="badge-status green">🟢 Live Tracking</span>
+          </div>
+          <p class="sub-lead">ติดตามเส้นทางขยะและประเมินดัชนีเศรษฐกิจหมุนเวียน (Circularity Index) ประจำพื้นที่</p>
+        </div>
+
+        <div class="score-gauge-box">
+          <div class="gauge-details">
+            <span class="gauge-lbl">Circularity Score (อัตราขยะหมุนเวียน)</span>
+            <div class="gauge-value"><span id="circScoreVal">72</span><span class="unit">%</span></div>
+            <span class="gauge-sub" id="circTargetSub">เป้าหมายประจำเดือน: 70% (🎯 บรรลุเป้าหมายแล้ว)</span>
+          </div>
+          <div class="progress-bar-container">
+            <div class="progress-bar-fill" id="circProgressBar" style="width: 72%;"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Section A: Storytelling Badge & Interactive Tooltips -->
+      <div class="section-container">
+        <div class="section-header">
+          <h3>🍃 A. Storytelling Impact Cards (ขยะไปไหน...ได้อะไร?)</h3>
+          <p class="sub-title">วางเมาส์เหนือการ์ด (Hover) เพื่อดูเรื่องราวผลกระทบสิ่งแวดล้อมและเศรษฐกิจชุมชน</p>
+        </div>
+
+        <div class="story-grid" id="storyCardsGrid">
+          <!-- Dynamic JS Render -->
+        </div>
+      </div>
+
+      <!-- Section C: Interactive Waste Flow Diagram (Sankey / Visual Flow) -->
+      <div class="chart-container glass-card">
+        <div class="chart-header-custom">
+          <div>
+            <h3>🗺️ C. Interactive Waste Flow Diagram (ผังการเดินทางขยะ)</h3>
+            <p class="sub-title">แสดงเส้นทางการคัดแยกและปลายทางของขยะจากต้นทางสู่ปลายทางแปรรูป/กำจัด</p>
+          </div>
+          <span class="stat-highlight">Realtime Node Flow</span>
+        </div>
+        <div class="waste-flow-container" id="wasteFlowContainer">
+          <!-- Dynamic JS Flow Nodes -->
+        </div>
+      </div>
+
+      <!-- Section B: Non-Recyclable Tracker -->
+      <div class="section-container">
+        <div class="section-header">
+          <h3>🛡️ B. Non-Recyclable Tracker (ขยะรีไซเคิลไม่ได้...รัฐบาลเอาไปไหน?)</h3>
+          <p class="sub-title">แผงแสดงความโปร่งใส (Transparency Section) การจัดการขยะเชื้อเพลิง ขยะอันตราย และขยะฝังกลบ</p>
+        </div>
+
+        <div class="transparency-grid" id="nonRecyclableGrid">
+          <!-- Dynamic JS Render -->
+        </div>
+      </div>
+
+    </section>
+
+    <!-- ================= PAGE 3: CARBON SECTORS ================= -->
+    <section id="carbon" class="page-content">
+      <div class="chart-container">
+        <div class="chart-header-custom">
+          <div>
+            <h3>สัดส่วนการปล่อยก๊าซเรือนกระจก แยกตาม 8 ภาคส่วน</h3>
+            <p class="sub-title">รวมข้อมูลทุกกิจกรรมในจังหวัดสกลนคร</p>
+          </div>
+        </div>
+        <div class="chart-body">
+          <canvas id="typeChart"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= PAGE 4: LANDFILL ================= -->
+    <section id="landfill" class="page-content">
+      <div class="chart-container">
+        <div class="chart-header-custom">
+          <div>
+            <h3>ปริมาณ GHG จากการฝังกลบขยะ แยกตามอำเภอ (tCO2e)</h3>
+            <p class="sub-title">สะสมปี 2562 - 2564 เทียบค่าเฉลี่ยจังหวัด (1,676 tCO2e)</p>
+          </div>
+          <span class="stat-highlight">แดง: สูงกว่าเฉลี่ย | ฟ้า: ต่ำกว่าเฉลี่ย</span>
+        </div>
+        <div class="chart-body">
+          <canvas id="landfillChart"></canvas>
+        </div>
+      </div>
+
+      <div class="dashboard-grid">
+        <div class="grid-col">
+          <div class="top5-card">
+            <div class="card-title-badge">
+              <div class="pink-dot"></div>
+              <h3>Top 5 อำเภอปล่อยขยะฝังกลบสูงสุด</h3>
+            </div>
+            <div class="top5-list">
+              <div class="top5-item" data-district="เมืองสกลนคร">
+                <span class="rank rank-1">1</span>
+                <div class="info">
+                  <h4>เมืองสกลนคร</h4>
+                  <p>2,472 tCO2e</p>
+                </div>
+                <span class="badge-trend high">+47.5%</span>
+              </div>
+              <div class="top5-item" data-district="กุสุมาลย์">
+                <span class="rank rank-2">2</span>
+                <div class="info">
+                  <h4>กุสุมาลย์</h4>
+                  <p>2,075 tCO2e</p>
+                </div>
+                <span class="badge-trend high">+23.8%</span>
+              </div>
+              <div class="top5-item" data-district="พรรณานิคม">
+                <span class="rank rank-3">3</span>
+                <div class="info">
+                  <h4>พรรณานิคม</h4>
+                  <p>2,063 tCO2e</p>
+                </div>
+                <span class="badge-trend high">+23.1%</span>
+              </div>
+              <div class="top5-item" data-district="พังโคน">
+                <span class="rank rank-4">4</span>
+                <div class="info">
+                  <h4>พังโคน</h4>
+                  <p>2,052 tCO2e</p>
+                </div>
+                <span class="badge-trend high">+22.4%</span>
+              </div>
+              <div class="top5-item" data-district="วานรนิวาส">
+                <span class="rank rank-5">5</span>
+                <div class="info">
+                  <h4>วานรนิวาส</h4>
+                  <p>1,791 tCO2e</p>
+                </div>
+                <span class="badge-trend low">+6.9%</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid-col">
+          <div class="insight-card">
+            <div class="insight-header">
+              <h3 id="aiInsightTitle">ภาพรวมจังหวัด</h3>
+              <span class="tag-pill" id="aiTagPill">PROVINCE OVERVIEW</span>
+            </div>
+            <div class="insight-box" id="aiInsightText">
+              จังหวัดสกลนครปล่อย GHG จากการฝังกลบขยะรวม 30,164 tCO2e ตลอด 3 ปี (2562–2564)
+            </div>
+            <div class="insight-metrics">
+              <div class="metric-item">
+                <div class="val" id="insTotalLandfill">30,164</div>
+                <div class="lbl">GHG ขยะฝังกลบ (tCO2e)</div>
+              </div>
+              <div class="metric-item">
+                <div class="val" id="insVsAvg">—</div>
+                <div class="lbl">เทียบค่าเฉลี่ยจังหวัด</div>
+              </div>
+              <div class="metric-item">
+                <div class="val" id="insTrend">—</div>
+                <div class="lbl">แนวโน้มการเปลี่ยนแปลง</div>
+              </div>
+            </div>
+            <div class="recommend-box">
+              <h4>ข้อเสนอแนะเชิงนโยบาย (AI Recommendations)</h4>
+              <div class="recommend-list" id="recommendList"></div>
+            </div>
+          </div>
+
+          <div class="simulator-card">
+            <h3>จำลองการลดขยะฝังกลบ (Waste Reduction Simulator)</h3>
+            <p class="sim-sub">ปรับแถบเพื่อจำลองการลดปริมาณขยะฝังกลบ และดูผลกระทบต่อ GHG</p>
+            <div class="slider-group">
+              <label for="simSlider">เป้าหมายการลดขยะ:</label>
+              <input type="range" id="simSlider" min="0" max="100" value="30">
+              <span class="sim-val" id="sliderVal">30%</span>
+            </div>
+            <div class="sim-result-grid">
+              <div class="sim-res-box">
+                <div class="res-num" id="simReduced">0</div>
+                <div class="res-lbl">GHG ที่ลดได้ (tCO2e)</div>
+              </div>
+              <div class="sim-res-box">
+                <div class="res-num" id="simRemain">0</div>
+                <div class="res-lbl">GHG คงเหลือ (tCO2e)</div>
+              </div>
+              <div class="sim-res-box">
+                <div class="res-num" id="simCarEq">0</div>
+                <div class="res-lbl">เทียบเท่าการลดรถยนต์ (คัน/ปี)</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= PAGE 5: PREDICTIONS ================= -->
+    <section id="predictions" class="page-content">
+      <div class="ai-banner">
+        <h2 id="predBannerTitle">ภาพรวมทั้งจังหวัด</h2>
+        <p id="predBannerSub">แบบจำลองคาดการณ์แนวโน้มการปล่อยแบบปกติ (BAU) เทียบกับเป้าหมายการลดคาร์บอนด้วย AI Policy</p>
+      </div>
+
+      <div class="chart-container">
+        <div class="chart-body">
+          <canvas id="predictionChart"></canvas>
+        </div>
+      </div>
+
+      <div class="scope-card">
+        <h3>ขอบเขตข้อมูลการคำนวณ (Scope & Methodology)</h3>
+        <div class="scope-grid">
+          <div class="scope-col cyan-check">
+            <h4>✓ ข้อมูลที่นับรวมในระบบ</h4>
+            <ul>
+              <li>Scope 1: การปล่อยก๊าซตรงจากการปลูกข้าว, ขนส่ง, ปศุสัตว์, ฝังกลบขยะ</li>
+              <li>Scope 2: การใช้ไฟฟ้าในที่พักอาศัยและภาคธุรกิจ</li>
+              <li>การคำนวณตามมาตรฐาน TGO (องค์การบริหารจัดการก๊าซเรือนกระจก)</li>
+            </ul>
+          </div>
+          <div class="scope-col pink-cross">
+            <h4>✕ ข้อมูลที่ยังไม่รวมในขอบเขตนี้</h4>
+            <ul>
+              <li>Scope 3: การปล่อยก๊าซทางอ้อมตลอดห่วงโซ่อุปทานนอกพื้นที่</li>
+              <li>การเปลี่ยนแปลงการใช้ประโยชน์ที่ดิน (LULUCF) เชิงลึก</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= PAGE 6: MUNICIPAL WASTE SCHEDULE ================= -->
+    <section id="schedule" class="page-content">
+      <div class="schedule-container">
+        
+        <div class="schedule-header-group">
+          <div class="engine-badge">
+            <span class="badge-tag">Municipal Waste System</span>
+            <span class="sync-status">🟢 Schedule Active: 2 Days/Week Per District</span>
+          </div>
+          <h2>ตารางเวลารถเก็บขยะเทศบาล / อบต. รายอำเภอ</h2>
+          <p class="sub-lead">เลือกรอบรถจัดเก็บขยะในพื้นที่อำเภอของคุณ (กำหนดการจัดเก็บสัปดาห์ละ 2 ครั้ง)</p>
+        </div>
+
+        <div class="schedule-card full-width">
+          <div class="card-head-filter">
+            <div>
+              <h3 id="scheduleDistrictTitle">🚛 กำหนดการเดินรถเก็บขยะ (ภาพรวมทั้งจังหวัด)</h3>
+              <p>เลือกอำเภอเพื่อกรองดูเฉพาะรอบรถจัดเก็บในพื้นที่ของคุณ</p>
+            </div>
+            
+            <div class="schedule-filter-box">
+              <label for="scheduleDistrictSelect">📌 ค้นหาตารางรถรายอำเภอ:</label>
+              <select id="scheduleDistrictSelect" class="district-dropdown">
+                <option value="ALL">-- แสดงตารางทุกอำเภอ (18 อำเภอ) --</option>
+                <option value="เมืองสกลนคร">เมืองสกลนคร</option>
+                <option value="กุสุมาลย์">กุสุมาลย์</option>
+                <option value="พรรณานิคม">พรรณานิคม</option>
+                <option value="พังโคน">พังโคน</option>
+                <option value="วานรนิวาส">วานรนิวาส</option>
+                <option value="เต่างอย">เต่างอย</option>
+                <option value="เจริญศิลป์">เจริญศิลป์</option>
+                <option value="คำตากล้า">คำตากล้า</option>
+                <option value="นิคมน้ำอูน">นิคมน้ำอูน</option>
+                <option value="อากาศอำนวย">อากาศอำนวย</option>
+                <option value="บ้านม่วง">บ้านม่วง</option>
+                <option value="ค้อวัง">ค้อวัง</option>
+                <option value="ส่องดาว">ส่องดาว</option>
+                <option value="โพนนาแก้ว">โพนนาแก้ว</option>
+                <option value="วาริชภูมิ">วาริชภูมิ</option>
+                <option value="โคกศรีสุพรรณ">โคกศรีสุพรรณ</option>
+                <option value="สว่างแดนดิน">สว่างแดนดิน</option>
+                <option value="ภูพาน">ภูพาน</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="schedule-notice-box">
+            <span class="notice-icon">📢</span>
+            <div class="notice-text">
+              <strong>รอบการจัดเก็บขยะเฉลี่ย:</strong> จัดบริการจัดเก็บขยะประจำพื้นที่ <strong>สัปดาห์ละ 2 ครั้ง</strong> (แบ่งเป็นรอบเช้า 08:00 - 12:00 น. และรอบบ่าย 13:00 - 17:00 น.)
+            </div>
+          </div>
+
+          <div class="table-responsive">
+            <table class="schedule-table">
+              <thead>
+                <tr>
+                  <th>พื้นที่ / อำเภอ</th>
+                  <th>โซน / พื้นที่ให้บริการ</th>
+                  <th>วันบริการ (2 ครั้ง/สัปดาห์)</th>
+                  <th>ช่วงเวลาเก็บขยะ</th>
+                </tr>
+              </thead>
+              <tbody id="scheduleTableBody">
+                <!-- JS Render -->
+              </tbody>
+            </table>
+          </div>
+
+          <div class="schedule-footer-note">
+            💡 <em>ข้อแนะนำ: โปรดนำถังขยะมาตั้งไว้ ณ จุดรวบรวมหน้าบ้านล่วงหน้าอย่างน้อย 30 นาทีก่อนเวลารถเข้าจัดเก็บ</em>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
